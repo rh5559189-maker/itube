@@ -1,0 +1,12 @@
+
+{
+  "name": "iTube",
+  "short_name": "iTube",
+  "description": "iTube Video Sharing Platform",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f0f0f",
+  "theme_color": "#0f0f0f"
+}
