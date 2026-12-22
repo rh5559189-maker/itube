@@ -58,7 +58,7 @@ main{padding:14px}
 
 <main id="homePage">
 <h2>Recommended Videos</h2>
-  <button class="action" id="popularButton" style="margin-bottom:15px">Most Viewed</button>
+<button class="action" id="popularButton" style="margin-bottom:15px">Most Viewed</button>
 <div class="videos" id="videoList"></div>
 <p class="status" id="homeStatus"></p>
 </main>
@@ -78,10 +78,12 @@ main{padding:14px}
 <button class="back" id="adminBack">← Home</button>
 <div class="panel">
 <h2>iTube Admin Dashboard</h2>
-  <div class="panel" id="dashboardStats">
+
+<div class="panel" id="dashboardStats">
 <h3>Total Videos: <span id="totalVideos">0</span></h3>
 <h3>Total Views: <span id="totalViews">0</span></h3>
-  </div>
+</div>
+
 <button id="logoutButton">Logout</button>
 <h3>Upload New Video</h3>
 <input id="videoTitle" placeholder="Video Title">
@@ -93,6 +95,7 @@ main{padding:14px}
 <button id="uploadButton">Upload Video</button>
 <p class="status" id="uploadStatus"></p>
 </div>
+
 <div class="panel">
 <h3>Manage Videos</h3>
 <div id="manageList"></div>
@@ -116,14 +119,15 @@ const ADMIN_UID="8efcfb60-08f3-48ef-892b-232a3d6c5242";
 const BUCKET="itube-videos";
 
 if(!window.supabase){
-document.getElementById("homeStatus").textContent="Supabase library did not load. Check your internet connection.";
+document.getElementById("homeStatus").textContent=
+"Supabase library did not load. Check your internet connection.";
 return;
 }
 
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let videos=[];
-  let popularFirst=false;
+let popularFirst=false;
 let currentUser=null;
 
 function showPage(page){
@@ -148,10 +152,12 @@ document.getElementById("loginStatus").textContent="";
 showPage("loginPage");
 return;
 }
+
 if(currentUser.id!==ADMIN_UID){
 alert("Admin access denied.");
 return;
 }
+
 showPage("adminPanel");
 renderManage();
 }
@@ -169,7 +175,10 @@ return;
 status.textContent="Logging in...";
 
 try{
-const {data,error}=await client.auth.signInWithPassword({email,password});
+const {data,error}=await client.auth.signInWithPassword({
+email,password
+});
+
 if(error)throw error;
 
 if(!data.user||data.user.id!==ADMIN_UID){
@@ -201,14 +210,20 @@ const status=document.getElementById("homeStatus");
 status.textContent="Loading videos...";
 
 try{
-const {data,error}=await client.from("videos").select("*").order("created_at",{ascending:false});
+const {data,error}=await client
+.from("videos")
+.select("*")
+.order("created_at",{ascending:false});
+
 if(error)throw error;
 
 videos=data||[];
-  document.getElementById("totalVideos").textContent=videos.length;
+
+document.getElementById("totalVideos").textContent=videos.length;
 
 document.getElementById("totalViews").textContent=
 videos.reduce((total,video)=>total+(Number(video.views)||0),0);
+
 status.textContent="";
 renderVideos();
 renderManage();
@@ -222,15 +237,20 @@ console.error(error);
 function renderVideos(){
 const list=document.getElementById("videoList");
 const query=document.getElementById("searchInput").value.trim().toLowerCase();
+
 list.innerHTML="";
 
 const filtered=videos.filter(video=>
 (video.title||"").toLowerCase().includes(query)||
 (video.description||"").toLowerCase().includes(query)
 );
+
 if(popularFirst){
-filtered.sort((a,b)=>(Number(b.views)||0)-(Number(a.views)||0));
-  }
+filtered.sort((a,b)=>
+(Number(b.views)||0)-(Number(a.views)||0)
+);
+}
+
 if(filtered.length===0){
 list.innerHTML="<p>No videos found.</p>";
 return;
@@ -245,7 +265,8 @@ thumb.className="thumbnail";
 
 if(video.thumbnail_path){
 const img=document.createElement("img");
-img.src=client.storage.from(BUCKET).getPublicUrl(video.thumbnail_path).data.publicUrl;
+img.src=client.storage.from(BUCKET)
+.getPublicUrl(video.thumbnail_path).data.publicUrl;
 img.alt=video.title||"Video thumbnail";
 thumb.appendChild(img);
 }else{
@@ -257,35 +278,47 @@ title.textContent=video.title||"Untitled video";
 
 const desc=document.createElement("p");
 desc.textContent="iTube Official";
+
 const viewCount=document.createElement("p");
-viewCount.textContent=(video.views||0)+" views";
-card.append(thumb,title,desc);
-  card.appendChild(viewCount);
-  const shareBtn=document.createElement("button");
+viewCount.textContent=(Number(video.views)||0)+" views";
+
+card.append(thumb,title,desc,viewCount);
+
+const shareBtn=document.createElement("button");
 shareBtn.textContent="↗ Share";
 shareBtn.className="action";
 shareBtn.style.marginTop="10px";
 
-shareBtn.addEventListener("click",(e)=>{
+shareBtn.addEventListener("click",e=>{
 e.stopPropagation();
 shareVideo(video.id);
 });
 
 card.appendChild(shareBtn);
-card.addEventListener("click",()=>playVideo(video.id));
- card.addEventListener("click",async()=>{
+
+card.addEventListener("click",()=>{
+playVideo(video.id);
+});
+
+card.addEventListener("click",async()=>{
 const {data,error}=await client.rpc("increment_video_views",{
 p_video_id:video.id
 });
+
 if(error){
 console.error("View count error:",error);
 return;
 }
+
 if(data!==null){
 video.views=Number(data);
 viewCount.textContent=video.views+" views";
+
+document.getElementById("totalViews").textContent=
+videos.reduce((total,item)=>total+(Number(item.views)||0),0);
 }
-}); 
+});
+
 list.appendChild(card);
 });
 }
@@ -306,10 +339,12 @@ if(!title||!file){
 status.textContent="Enter title and choose a video.";
 return;
 }
+
 if(!file.type.startsWith("video/")){
 status.textContent="Select a valid video.";
 return;
 }
+
 if(image&&!image.type.startsWith("image/")){
 status.textContent="Select a valid thumbnail.";
 return;
@@ -325,14 +360,18 @@ try{
 status.textContent="Uploading video...";
 videoPath=crypto.randomUUID()+"-"+file.name;
 
-const {error:videoError}=await client.storage.from(BUCKET).upload(videoPath,file);
+const {error:videoError}=await client.storage
+.from(BUCKET).upload(videoPath,file);
+
 if(videoError)throw videoError;
 
 if(image){
 status.textContent="Uploading thumbnail...";
 thumbnailPath=crypto.randomUUID()+"-"+image.name;
 
-const {error:imageError}=await client.storage.from(BUCKET).upload(thumbnailPath,image);
+const {error:imageError}=await client.storage
+.from(BUCKET).upload(thumbnailPath,image);
+
 if(imageError)throw imageError;
 }
 
@@ -359,10 +398,13 @@ await loadVideos();
 if(videoPath){
 const paths=[videoPath];
 if(thumbnailPath)paths.push(thumbnailPath);
+
 await client.storage.from(BUCKET).remove(paths);
 }
+
 status.textContent="Upload failed: "+error.message;
 console.error(error);
+
 }finally{
 uploadButton.disabled=false;
 }
@@ -390,76 +432,67 @@ title.textContent=video.title||"Untitled video";
 const del=document.createElement("button");
 del.className="delete";
 del.textContent="Delete";
-
 del.addEventListener("click",()=>deleteVideo(video));
 
 const edit=document.createElement("button");
 edit.className="edit";
 edit.textContent="Edit";
-
-edit.addEventListener("click",()=>{
-    editVideo(video);
-});
+edit.addEventListener("click",()=>editVideo(video));
 
 row.append(title,edit,del);
 list.appendChild(row);
 });
 }
 
-// =================================
-// FIXED DELETE VIDEO FUNCTION
-// =================================
 async function editVideo(video){
-    const newTitle=prompt("Enter video title:",video.title);
-    if(newTitle===null || !newTitle.trim())return;
+const newTitle=prompt("Enter video title:",video.title);
 
-    const newDescription=prompt(
-        "Enter video description:",
-        video.description || ""
-    );
+if(newTitle===null||!newTitle.trim())return;
 
-    if(newDescription===null)return;
+const newDescription=prompt(
+"Enter video description:",
+video.description||""
+);
 
-    try{
-        const {data,error}=await client
-            .from("videos")
-            .update({
-                title:newTitle.trim(),
-                description:newDescription.trim()
-            })
-            .eq("id",video.id)
-            .select()
-            .maybeSingle();
+if(newDescription===null)return;
 
-        if(error)throw error;
-        if(!data)throw new Error("Update failed.");
+try{
+const {data,error}=await client
+.from("videos")
+.update({
+title:newTitle.trim(),
+description:newDescription.trim()
+})
+.eq("id",video.id)
+.select()
+.maybeSingle();
 
-        video.title=data.title;
-        video.description=data.description;
+if(error)throw error;
+if(!data)throw new Error("Update failed.");
 
-        renderVideos();
-        renderManage();
+video.title=data.title;
+video.description=data.description;
 
-        alert("Video updated successfully!");
+renderVideos();
+renderManage();
 
-    }catch(error){
-        alert("Edit failed: "+error.message);
-    }
-  }
+alert("Video updated successfully!");
+
+}catch(error){
+alert("Edit failed: "+error.message);
+}
+}
+
 async function deleteVideo(video){
-
 if(!currentUser||currentUser.id!==ADMIN_UID){
 alert("Admin login required.");
 return;
 }
 
-alert("Delete function started");
 const buttons=document.querySelectorAll("#manageList button.delete");
 buttons.forEach(button=>button.disabled=true);
 
 try{
-
-// প্রথমে Database থেকে ভিডিও মুছবে
 const {data,error}=await client
 .from("videos")
 .delete()
@@ -473,18 +506,19 @@ if(!data){
 throw new Error("Video was not deleted. Check the Admin DELETE policy.");
 }
 
-// ওয়েবসাইটের তালিকা থেকে ভিডিও সরানো
 videos=videos.filter(item=>String(item.id)!==String(video.id));
+
 renderVideos();
 renderManage();
 
-// এরপর Storage থেকে ভিডিও ও Thumbnail মুছবে
 const paths=[];
+
 if(video.video_path)paths.push(video.video_path);
 if(video.thumbnail_path)paths.push(video.thumbnail_path);
 
 if(paths.length){
-const {error:storageError}=await client.storage.from(BUCKET).remove(paths);
+const {error:storageError}=await client.storage
+.from(BUCKET).remove(paths);
 
 if(storageError){
 alert("Video deleted from website, but storage cleanup failed: "+storageError.message);
@@ -497,6 +531,7 @@ alert("Video deleted successfully!");
 }catch(error){
 alert("Delete failed: "+(error.message||String(error)));
 console.error("Delete error:",error);
+
 }finally{
 document.querySelectorAll("#manageList button.delete").forEach(button=>{
 button.disabled=false;
@@ -505,12 +540,14 @@ button.disabled=false;
 }
 
 function playVideo(id){
-
 const video=videos.find(v=>String(v.id)===String(id));
+
 if(!video)return;
 
 const player=document.getElementById("mainPlayer");
-const {data}=client.storage.from(BUCKET).getPublicUrl(video.video_path);
+
+const {data}=client.storage.from(BUCKET)
+.getPublicUrl(video.video_path);
 
 player.src=data.publicUrl;
 
@@ -519,42 +556,68 @@ document.getElementById("playingDescription").textContent=video.description||"";
 
 showPage("playerPage");
 }
+
 function shareVideo(id){
 const video=videos.find(v=>String(v.id)===String(id));
+
 if(!video)return;
 
-const url=window.location.href.split("?")[0]+"?video="+encodeURIComponent(video.id);
+const url=window.location.origin+
+window.location.pathname+"?video="+encodeURIComponent(video.id);
 
 if(navigator.share){
 navigator.share({
 title:video.title,
 url:url
 }).catch(error=>console.log(error));
-}else{
+
+}else if(navigator.clipboard&&window.isSecureContext){
 navigator.clipboard.writeText(url).then(()=>{
 alert("Video link copied!");
 }).catch(()=>{
 prompt("Copy video link:",url);
 });
+
+}else{
+prompt("Copy video link:",url);
 }
-  }
+}
+
 function searchVideos(){
 renderVideos();
 }
 
-document.getElementById("adminButton").addEventListener("click",openAdmin);
-document.getElementById("loginButton").addEventListener("click",adminLogin);
-document.getElementById("logoutButton").addEventListener("click",adminLogout);
-document.getElementById("uploadButton").addEventListener("click",uploadVideo);
-document.getElementById("searchButton").addEventListener("click",searchVideos);
-document.getElementById("searchInput").addEventListener("input",searchVideos);
-document.getElementById("loginBack").addEventListener("click",goHome);
-document.getElementById("adminBack").addEventListener("click",goHome);
-document.getElementById("playerBack").addEventListener("click",goHome);
+document.getElementById("adminButton")
+.addEventListener("click",openAdmin);
+
+document.getElementById("loginButton")
+.addEventListener("click",adminLogin);
+
+document.getElementById("logoutButton")
+.addEventListener("click",adminLogout);
+
+document.getElementById("uploadButton")
+.addEventListener("click",uploadVideo);
+
+document.getElementById("searchButton")
+.addEventListener("click",searchVideos);
+
+document.getElementById("searchInput")
+.addEventListener("input",searchVideos);
+
+document.getElementById("loginBack")
+.addEventListener("click",goHome);
+
+document.getElementById("adminBack")
+.addEventListener("click",goHome);
+
+document.getElementById("playerBack")
+.addEventListener("click",goHome);
 
 async function initialize(){
 try{
 const {data,error}=await client.auth.getSession();
+
 if(error)throw error;
 
 currentUser=data.session?data.session.user:null;
@@ -565,27 +628,55 @@ currentUser=null;
 }
 
 await loadVideos();
+
 const params=new URLSearchParams(window.location.search);
 const sharedVideoId=params.get("video");
 
 if(sharedVideoId){
-const sharedVideo=videos.find(v=>String(v.id)===String(sharedVideoId));
+const {data:sharedVideo,error:sharedError}=await client
+.from("videos")
+.select("*")
+.eq("id",sharedVideoId)
+.maybeSingle();
+
+if(sharedError)throw sharedError;
 
 if(sharedVideo){
-playVideo(sharedVideoId);
+const index=videos.findIndex(
+v=>String(v.id)===String(sharedVideo.id)
+);
+
+if(index>=0){
+videos[index]=sharedVideo;
+}else{
+videos.push(sharedVideo);
+}
+
+playVideo(sharedVideo.id);
+
+}else{
+document.getElementById("homeStatus").textContent=
+"This video was not found.";
 }
 }
+
 }catch(error){
 console.error(error);
-document.getElementById("homeStatus").textContent="Connection error: "+error.message;
+document.getElementById("homeStatus").textContent=
+"Connection error: "+error.message;
 }
 }
-document.getElementById("popularButton").addEventListener("click",()=>{
+
+document.getElementById("popularButton")
+.addEventListener("click",()=>{
 popularFirst=!popularFirst;
+
 document.getElementById("popularButton").textContent=
 popularFirst?"Show Latest":"Most Viewed";
+
 renderVideos();
 });
+
 initialize();
 
 })();
